@@ -1,0 +1,13 @@
+[Unit]
+Description=Pandora
+After=network.target
+
+[Service]
+User=pandora
+WorkingDirectory=/opt/pandora/app
+ExecStart=/usr/bin/npx next start -p 3010 -H 127.0.0.1
+Restart=always
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

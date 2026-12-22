@@ -47,6 +47,7 @@ export async function entrar(_: Estado, f: FormData): Promise<Estado> {
   if (await passouDoLimite("entrar", 15)) return { erro: MUITAS };
   const { dados, erro } = ler(z.object({ email, senha: z.string().min(1, "Informe a senha.").max(200) }), f);
   if (!dados) return { erro };
+  if (await passouDoLimite("entrar-email", 30, dados.email)) return { erro: MUITAS };
   const n = await db.negocio.findUnique({ where: { email: dados.email } });
   const certo = await bcrypt.compare(dados.senha, n?.senha ?? HASH_FALSO);
   if (!n || !certo) return { erro: "E-mail ou senha incorretos." };

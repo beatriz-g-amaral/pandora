@@ -1,13 +1,15 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { salvarUnhas } from "@/app/acoes/cadastros";
 import { Formulario } from "@/app/componentes/formulario";
+import { Escolha } from "@/app/componentes/ui";
 import { DEDOS, MAOS, mm, type Unhas } from "@/app/lib/unhas";
 import { Motor } from "./motor";
 
 const MOEDAS = [[27, "R$ 1 (27 mm)"], [23, "50 centavos (23 mm)"], [25, "25 centavos (25 mm)"], [20, "10 centavos (20 mm)"], [22, "5 centavos (22 mm)"]] as const;
 
-export function Medidor({ clienteId, salvas }: { clienteId: string; salvas: Unhas }) {
+export function Medidor({ clienteId, salvas = {}, clientes = [] }: { clienteId?: string; salvas?: Unhas; clientes?: [string, string][] }) {
   const [m] = useState(() => new Motor(salvas));
   const [, redesenhar] = useReducer((x: number) => x + 1, 0);
   const [erro, setErro] = useState("");
@@ -97,11 +99,14 @@ export function Medidor({ clienteId, salvas }: { clienteId: string; salvas: Unha
             <button type="button" className="botao-claro" disabled={!marca} onClick={() => m.remarcar()}>Remarcar este dedo</button>
           </div>
         )}
-        <Formulario acao={salvarUnhas}>
-          <input type="hidden" name="id" value={clienteId} />
-          <input type="hidden" name="unhas" value={JSON.stringify(medidas)} />
-          <button className="botao w-full">Salvar na ficha</button>
-        </Formulario>
+        {clienteId || clientes.length ? (
+          <Formulario acao={salvarUnhas} className="space-y-3">
+            {clienteId ? <input type="hidden" name="id" value={clienteId} />
+              : <><input type="hidden" name="juntar" value="1" /><Escolha rotulo="Salvar na ficha de" name="id" vazio="Escolha a cliente" opcoes={clientes} defaultValue="" required /></>}
+            <input type="hidden" name="unhas" value={JSON.stringify(medidas)} />
+            <button className="botao w-full" disabled={!clienteId && !Object.keys(medidas).length}>Salvar na ficha</button>
+          </Formulario>
+        ) : <p>Para guardar as medidas, <Link href="/painel/clientes" className="font-semibold underline">cadastre a cliente</Link> antes de medir.</p>}
         {desfazer ? <button type="button" className="font-semibold underline" onClick={() => { desfazer(); setDesfazer(null); }}>Desfazer: trazer as medidas de volta</button>
           : Object.keys(medidas).length > 0 && <button type="button" className="font-semibold underline" onClick={() => { const volta = m.apagar(); setDesfazer(() => volta); }}>Limpar todas as medidas</button>}
         <p className="text-sm text-suave">A largura é em linha reta, vista de cima: uma unha curva mede mais com a fita. A foto não é enviada nem guardada, só as medidas.</p>

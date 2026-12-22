@@ -1,10 +1,10 @@
 "use client";
-import { Banknote, Calendar, House, Images, Package, Scissors, Settings, Ticket, Users, UsersRound } from "lucide-react";
+import { Banknote, Calendar, House, Images, Package, Ruler, Scissors, Settings, Ticket, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITENS = [
-  ["/painel", "Hoje", House], ["/painel/agenda", "Agenda", Calendar], ["/painel/clientes", "Clientes", Users],
+  ["/painel", "Hoje", House], ["/painel/agenda", "Agenda", Calendar], ["/painel/clientes", "Clientes", Users], ["/painel/unhas", "Medir unhas", Ruler],
   ["/painel/financeiro", "Financeiro", Banknote], ["/painel/servicos", "Serviços", Scissors], ["/painel/equipe", "Equipe", UsersRound],
   ["/painel/pacotes", "Pacotes", Ticket], ["/painel/materiais", "Materiais", Package], ["/painel/galeria", "Galeria", Images], ["/painel/ajustes", "Ajustes", Settings],
 ] as const;

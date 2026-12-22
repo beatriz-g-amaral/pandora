@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/app/lib/db";
 import { campo, ler, type Estado } from "@/app/lib/estado";
-import { entrarNoFidelicard, ErroFidelicard, listarCartoes } from "@/app/lib/fidelicard";
+import { entrarNoFidelicard, ErroFidelicard, listarCartoes, trazerClientes } from "@/app/lib/fidelicard";
 import { apagarFoto, salvarFoto } from "@/app/lib/fotos";
 import { passouDoLimite } from "@/app/lib/limite";
 import { exigirNegocio } from "@/app/lib/sessao";
@@ -80,6 +80,22 @@ export async function escolherCartao(_: Estado, f: FormData): Promise<Estado> {
     if (!c) return { erro: "Cartão não encontrado." };
     await usarCartao(n.id, n.fidCartaoId, c);
     return pronto(`Cartão em uso: ${c.nome}.`);
+  } catch (e) {
+    if (e instanceof ErroFidelicard) return { erro: e.message };
+    throw e;
+  }
+}
+export async function trazerDoFidelicard(): Promise<Estado> {
+  const n = await exigirNegocio();
+  if (await passouDoLimite("fidelicard-trazer", 10, n.id)) return { erro: "Muitas tentativas. Espere alguns minutos." };
+  try {
+    const { novas, vinculadas, semTelefone } = await trazerClientes(n);
+    const partes = [
+      novas === 1 ? "1 cliente nova" : `${novas} clientes novas`,
+      ...(vinculadas ? [vinculadas === 1 ? "1 que já estava aqui foi ligada ao cartão" : `${vinculadas} que já estavam aqui foram ligadas ao cartão`] : []),
+      ...(semTelefone ? [`${semTelefone} sem telefone válido ${semTelefone === 1 ? "ficou" : "ficaram"} de fora`] : []),
+    ];
+    return pronto(novas || vinculadas || semTelefone ? `Pronto: ${partes.join(", ")}.` : "Tudo em dia: nenhuma cliente nova no cartão.");
   } catch (e) {
     if (e instanceof ErroFidelicard) return { erro: e.message };
     throw e;

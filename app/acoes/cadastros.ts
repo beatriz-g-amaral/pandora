@@ -38,13 +38,13 @@ export async function salvarCliente(_: Estado, f: FormData): Promise<Estado> {
 
 export async function salvarUnhas(_: Estado, f: FormData): Promise<Estado> {
   const n = await exigirNegocio();
-  const unhas = lerUnhas(String(f.get("unhas") ?? ""));
+  const c = await db.cliente.findFirst({ where: { id: String(f.get("id") ?? ""), negocioId: n.id }, select: { id: true, nome: true, unhas: true } });
+  if (!c) return NAO_ACHEI;
+  // Pelo menu, a tela não mostra o que já estava na ficha: soma as novas medidas sem apagar as outras.
+  const unhas = { ...(f.get("juntar") ? lerUnhas(c.unhas) : {}), ...lerUnhas(String(f.get("unhas") ?? "")) };
   const vazio = !Object.keys(unhas).length;
-  const r = await db.cliente.updateMany({
-    where: { id: String(f.get("id") ?? ""), negocioId: n.id },
-    data: { unhas: vazio ? "" : JSON.stringify(unhas), unhasEm: vazio ? null : new Date() },
-  });
-  return r.count ? pronto(vazio ? "Medidas apagadas." : "Medidas salvas na ficha.") : NAO_ACHEI;
+  await db.cliente.update({ where: { id: c.id }, data: { unhas: vazio ? "" : JSON.stringify(unhas), unhasEm: vazio ? null : new Date() } });
+  return pronto(vazio ? "Medidas apagadas." : `Medidas salvas na ficha de ${c.nome}.`);
 }
 
 export async function salvarServico(_: Estado, f: FormData): Promise<Estado> {

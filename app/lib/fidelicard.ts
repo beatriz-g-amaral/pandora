@@ -1,5 +1,6 @@
 import type { Cliente, Negocio } from "@prisma/client";
 import { db } from "./db";
+import { normalizarTelefone } from "./formato";
 import { cifrar, decifrar } from "./segredo";
 
 // Usa a API que o Fidelicard já expõe. O token do login mobile é o mesmo JWT do
@@ -30,6 +31,7 @@ async function chamar<T>(caminho: string, op: { token?: string; corpo?: unknown;
   }
   const j = await r.json().catch(() => null);
   if (r.status === 401 && op.token) throw new ErroFidelicard("A conexão com o Fidelicard expirou. Conecte de novo nos Ajustes.");
+  if (r.status === 404 && !j) throw new ErroFidelicard("O Fidelicard do servidor ainda não tem essa função. Ele precisa ser atualizado.");
   if (!r.ok || !j) throw new ErroFidelicard(j?.error ?? "O Fidelicard devolveu um erro.");
   return j as T;
 }
@@ -68,6 +70,42 @@ async function membroDe(n: Negocio, c: Cliente, token: string) {
   }
   await db.cliente.update({ where: { id: c.id }, data: { fidMembroId: id } });
   return id;
+}
+
+type Listado = { id: string; nome: string; telefone: string | null; progresso: number };
+
+/** Traz quem já tem o cartão. Quem já existe aqui é só vinculada: a ficha não muda. Nada é alterado no Fidelicard. */
+export async function trazerClientes(n: Negocio) {
+  if (!n.fidToken || !n.fidCartaoId) throw new ErroFidelicard("Conecte o Fidelicard e escolha um cartão primeiro.");
+  const token = decifrar(n.fidToken);
+  const porTelefone = new Map<string, Listado>();
+  let semTelefone = 0, apos: string | null = null;
+  do {
+    const r: { membros: Listado[]; proximo: string | null } = await chamar(
+      `/api/mobile/membros?cartao=${encodeURIComponent(n.fidCartaoId)}${apos ? `&apos=${encodeURIComponent(apos)}` : ""}`, { token });
+    for (const m of r.membros) {
+      const t = normalizarTelefone(m.telefone ?? "");
+      if (!t) { semTelefone++; continue; }
+      // Telefone repetido no cartão: vale o cadastro com mais carimbos.
+      const outro = porTelefone.get(t);
+      if (!outro || m.progresso > outro.progresso) porTelefone.set(t, m);
+    }
+    if (r.proximo === apos) break;
+    apos = r.proximo;
+  } while (apos);
+
+  return db.$transaction(async (tx) => {
+    const daqui = new Map((await tx.cliente.findMany({ where: { negocioId: n.id }, select: { id: true, telefone: true, fidMembroId: true } })).map((c) => [c.telefone, c]));
+    const novas = [];
+    let vinculadas = 0;
+    for (const [telefone, m] of porTelefone) {
+      const c = daqui.get(telefone);
+      if (!c) novas.push({ negocioId: n.id, nome: m.nome.trim().slice(0, 100) || "Sem nome", telefone, fidMembroId: m.id });
+      else if (!c.fidMembroId) { await tx.cliente.update({ where: { id: c.id }, data: { fidMembroId: m.id } }); vinculadas++; }
+    }
+    if (novas.length) await tx.cliente.createMany({ data: novas });
+    return { novas: novas.length, vinculadas, semTelefone };
+  }, { timeout: 60_000 });
 }
 
 /** Dá o carimbo ou os pontos da visita. Nunca lança: devolve "ok" ou o motivo da falha. */

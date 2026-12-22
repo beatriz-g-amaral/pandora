@@ -1,4 +1,4 @@
-import { conectarFidelicard, desconectarFidelicard, escolherCartao, salvarPagina, salvarRegras } from "@/app/acoes/ajustes";
+import { conectarFidelicard, desconectarFidelicard, escolherCartao, salvarPagina, salvarRegras, trazerDoFidelicard } from "@/app/acoes/ajustes";
 import { sair } from "@/app/acoes/conta";
 import { BotaoAcao, Formulario } from "@/app/componentes/formulario";
 import { Campo, Escolha, Texto } from "@/app/componentes/ui";
@@ -46,6 +46,7 @@ export default async function Ajustes() {
           {n.fidToken && !falha && <div className="mt-4 space-y-4">
             <p className="font-semibold">{n.fidNome ? `Cartão em uso: ${n.fidNome}.` : "Conectado. Escolha um cartão para começar."}</p>
             {cartoes.length > 0 && <Formulario acao={escolherCartao} className="flex flex-wrap items-end gap-3"><Escolha rotulo="Cartão" name="cartao" opcoes={cartoes.map((c) => [c.id, c.nome])} defaultValue={n.fidCartaoId ?? undefined} /><button className="botao-claro">Usar esse cartão</button></Formulario>}
+            {n.fidCartaoId && <div><BotaoAcao acao={trazerDoFidelicard} className="botao">Trazer clientes</BotaoAcao><p className="mt-2 max-w-[65ch] text-sm text-suave">Copia para cá quem já tem o cartão. As fichas que você já tem não mudam, e pode repetir quando quiser.</p></div>}
           </div>}
           {(!n.fidToken || falha) && <Formulario acao={conectarFidelicard} className="mt-4 grid gap-4 sm:grid-cols-2"><Campo rotulo="E-mail do Fidelicard" name="email" type="email" required /><Campo rotulo="Senha do Fidelicard" name="senha" type="password" dica="Usada só para conectar. Não guardamos a senha." required /><button className="botao">Conectar</button></Formulario>}
           {n.fidToken && <div className="mt-4"><BotaoAcao acao={desconectarFidelicard} confirmar="Desconectar o Fidelicard?">Desconectar</BotaoAcao></div>}
