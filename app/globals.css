@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fundo: #eeedeb;
+  --color-tinta: #131213;
+  --color-suave: #5b5855;
+  --color-linha: #d6d3ce;
+  --color-marca: #131213;
+  --color-marca-escura: #35322f;
+  --color-menta: #ebe3d3;
+  --color-sol: #cbb996;
+  --color-erro: #b3261e;
+  --font-sans: var(--font-corpo), system-ui, sans-serif;
+  --font-titulo: var(--font-corpo), system-ui, sans-serif;
+  --font-gotica: var(--font-display), Georgia, serif;
+}
+
+body { background: var(--color-fundo); color: var(--color-tinta); }
+@layer base { h1, h2, h3 { font-family: var(--font-titulo); text-wrap: balance; } }
+button, a, summary, label:has(input) { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-sol); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-tinta); }
+
+@layer components {
+  .marca { font-family: var(--font-gotica); @apply font-bold leading-none; }
+  /* Faixa escura com o céu de luas; o véu mantém o texto legível. */
+  .ceu { @apply bg-marca text-white; background-image: linear-gradient(color-mix(in srgb, var(--color-marca) 72%, transparent) 0 0), url("/ceu.webp"); background-size: auto, 400px; }
+  .cartao { @apply rounded-2xl border border-linha bg-white p-4 sm:p-5; }
+  .entrada { @apply w-full min-h-11 rounded-lg border border-[#8c8883] bg-white px-3 py-2 text-base; }
+  .rotulo { @apply mb-1 block text-sm font-medium; }
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2 font-semibold text-white hover:bg-marca-escura disabled:opacity-60; }
+  .botao-claro { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8c8883] bg-white px-4 py-2 font-semibold text-tinta hover:bg-menta disabled:opacity-60; }
+  .titulo { @apply text-2xl font-bold sm:text-3xl; }
+  .subtitulo { @apply text-lg font-bold; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

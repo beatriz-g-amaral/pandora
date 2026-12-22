@@ -1,0 +1,282 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Convenções: dinheiro em centavos; dia como "AAAA-MM-DD" e hora em minutos
+// desde a meia-noite, sempre no fuso do negócio.
+
+model Negocio {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nome      String
+  email     String   @unique
+  senha     String
+  segmento  String   @default("")
+  descricao String   @default("")
+  telefone  String   @default("")
+  endereco  String   @default("")
+  cor       String   @default("#131213")
+  fotoUrl   String?
+  fuso      String   @default("America/Sao_Paulo")
+  criadoEm  DateTime @default(now())
+
+  antecedenciaMin Int    @default(60)
+  diasAbertos     Int    @default(60)
+  intervaloMin    Int    @default(30)
+  sinalPct        Int    @default(0)
+  chavePix        String @default("")
+  metaCent        Int    @default(0)
+
+  lembreteAtivo Boolean @default(true)
+  lembreteHoras Int     @default(24)
+
+  fidToken    String? // cifrado, ver app/lib/fidelicard.ts
+  fidCartaoId String?
+  fidSlug     String?
+  fidNome     String?
+
+  profissionais Profissional[]
+  servicos      Servico[]
+  clientes      Cliente[]
+  agendamentos  Agendamento[]
+  lancamentos   Lancamento[]
+  materiais     Material[]
+  pacotes       Pacote[]
+  fotos         Foto[]
+}
+
+model Profissional {
+  id          String  @id @default(cuid())
+  nome        String
+  comissaoPct Int     @default(0)
+  ativo       Boolean @default(true)
+  // incrementado no início de cada marcação: serializa duas marcações simultâneas
+  trava       Int     @default(0)
+
+  negocioId String
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  horarios     Horario[]
+  bloqueios    Bloqueio[]
+  servicos     Servico[]
+  agendamentos Agendamento[]
+
+  @@index([negocioId])
+}
+
+model Horario {
+  id          String @id @default(cuid())
+  diaSemana   Int // 0 = domingo
+  inicioMin   Int
+  fimMin      Int
+  pausaInicio Int?
+  pausaFim    Int?
+
+  profissionalId String
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+
+  @@unique([profissionalId, diaSemana])
+}
+
+model Bloqueio {
+  id        String @id @default(cuid())
+  dia       String
+  inicioMin Int
+  fimMin    Int
+  motivo    String @default("")
+
+  profissionalId String
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+
+  @@index([profissionalId, dia])
+}
+
+model Servico {
+  id         String  @id @default(cuid())
+  nome       String
+  descricao  String  @default("")
+  duracaoMin Int
+  precoCent  Int
+  ativo      Boolean @default(true)
+
+  negocioId String
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  profissionais Profissional[]
+  materiais     ServicoMaterial[]
+  agendamentos  Agendamento[]
+  pacotes       Pacote[]
+  fotos         Foto[]
+
+  @@index([negocioId])
+}
+
+model Cliente {
+  id          String   @id @default(cuid())
+  nome        String
+  telefone    String // só dígitos, com DDD
+  notas       String   @default("")
+  nascimento  String?
+  fidMembroId String?
+  unhas       String   @default("") // JSON em mm, ver app/lib/unhas.ts
+  unhasEm     DateTime?
+  criadoEm    DateTime @default(now())
+
+  negocioId String
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  agendamentos Agendamento[]
+  pacotes      PacoteCliente[]
+
+  @@unique([negocioId, telefone])
+}
+
+enum Status {
+  AGENDADO
+  CONFIRMADO
+  CONCLUIDO
+  CANCELADO
+  FALTOU
+}
+
+model Agendamento {
+  id          String   @id @default(cuid())
+  token       String   @unique
+  dia         String
+  inicioMin   Int
+  fimMin      Int
+  status      Status   @default(AGENDADO)
+  online      Boolean  @default(false)
+  precoCent   Int
+  sinalCent   Int      @default(0)
+  sinalPago   Boolean  @default(false)
+  custoCent   Int      @default(0)
+  comissaoCent Int     @default(0)
+  observacao  String   @default("")
+  criadoEm    DateTime @default(now())
+
+  lembreteEm DateTime?
+  // null = não se aplica, "ok" = carimbado, outro texto = motivo da falha
+  fidStatus  String?
+
+  negocioId       String
+  negocio         Negocio        @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  clienteId       String
+  cliente         Cliente        @relation(fields: [clienteId], references: [id])
+  profissionalId  String
+  profissional    Profissional   @relation(fields: [profissionalId], references: [id])
+  servicoId       String
+  servico         Servico        @relation(fields: [servicoId], references: [id])
+  fotoId          String?
+  foto            Foto?          @relation(fields: [fotoId], references: [id], onDelete: SetNull)
+  pacoteClienteId String?
+  pacoteCliente   PacoteCliente? @relation(fields: [pacoteClienteId], references: [id])
+
+  lancamentos Lancamento[]
+
+  @@index([negocioId, dia])
+  @@index([profissionalId, dia])
+}
+
+enum Tipo {
+  ENTRADA
+  SAIDA
+}
+
+model Lancamento {
+  id        String @id @default(cuid())
+  tipo      Tipo
+  valorCent Int
+  descricao String
+  categoria String
+  forma     String @default("")
+  dia       String
+
+  negocioId     String
+  negocio       Negocio      @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  agendamentoId String?
+  agendamento   Agendamento? @relation(fields: [agendamentoId], references: [id])
+
+  @@index([negocioId, dia])
+}
+
+model Material {
+  id        String @id @default(cuid())
+  nome      String
+  unidade   String @default("un")
+  estoque   Float  @default(0)
+  minimo    Float  @default(0)
+  custoCent Int    @default(0) // por unidade
+
+  negocioId String
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  servicos ServicoMaterial[]
+
+  @@index([negocioId])
+}
+
+model ServicoMaterial {
+  servicoId  String
+  servico    Servico  @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  quantidade Float
+
+  @@id([servicoId, materialId])
+}
+
+model Pacote {
+  id           String  @id @default(cuid())
+  nome         String
+  sessoes      Int
+  precoCent    Int
+  validadeDias Int     @default(90)
+  ativo        Boolean @default(true)
+
+  negocioId String
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  servicoId String
+  servico   Servico @relation(fields: [servicoId], references: [id])
+
+  vendas PacoteCliente[]
+
+  @@index([negocioId])
+}
+
+model PacoteCliente {
+  id       String @id @default(cuid())
+  total    Int
+  usadas   Int    @default(0)
+  venceDia String
+
+  pacoteId  String
+  pacote    Pacote  @relation(fields: [pacoteId], references: [id])
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  agendamentos Agendamento[]
+
+  @@index([clienteId])
+}
+
+model Foto {
+  id       String   @id @default(cuid())
+  url      String
+  legenda  String   @default("")
+  criadoEm DateTime @default(now())
+
+  negocioId String
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  servicoId String?
+  servico   Servico? @relation(fields: [servicoId], references: [id], onDelete: SetNull)
+
+  agendamentos Agendamento[]
+
+  @@index([negocioId])
+}
