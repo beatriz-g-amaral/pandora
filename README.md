@@ -45,6 +45,16 @@ Os lembretes dependem do cron do servidor, a cada 10 minutos:
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3310/api/cron/lembretes
 ```
 
+## Nova senha
+
+O link de "Esqueci minha senha" vai por e-mail (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_DE`),
+vale 1 hora e uma única vez; trocar a senha encerra as sessões abertas. Sem e-mail configurado, quem
+cuida do servidor gera o link com o comando abaixo e entrega só à dona da conta:
+
+```bash
+node --env-file=.env deploy/link-senha.mjs email@dela.com
+```
+
 ## Produção
 
 Roda inteiro no servidor (telas, banco SQLite e fotos), pelo PM2, na porta 3310. O endereço

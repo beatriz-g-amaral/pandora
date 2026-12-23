@@ -25,6 +25,10 @@ model Negocio {
   fuso      String   @default("America/Sao_Paulo")
   criadoEm  DateTime @default(now())
 
+  sessaoVersao Int       @default(0) // aumenta ao trocar a senha: derruba as sessões abertas
+  resetHash    String? // sha256 do link de nova senha
+  resetExpira  DateTime?
+
   antecedenciaMin Int    @default(60)
   diasAbertos     Int    @default(60)
   intervaloMin    Int    @default(30)
@@ -57,6 +61,8 @@ model Negocio {
   materiais     Material[]
   pacotes       Pacote[]
   fotos         Foto[]
+
+  @@index([resetHash])
 }
 
 model Profissional {
@@ -127,15 +133,15 @@ model Servico {
 }
 
 model Cliente {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   nome        String
   telefone    String // só dígitos, com DDD
-  notas       String   @default("")
+  notas       String    @default("")
   nascimento  String?
   fidMembroId String?
-  unhas       String   @default("") // JSON em mm, ver app/lib/unhas.ts
+  unhas       String    @default("") // JSON em mm, ver app/lib/unhas.ts
   unhasEm     DateTime?
-  criadoEm    DateTime @default(now())
+  criadoEm    DateTime  @default(now())
 
   negocioId String
   negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
@@ -155,25 +161,25 @@ enum Status {
 }
 
 model Agendamento {
-  id          String   @id @default(cuid())
-  token       String   @unique
-  dia         String
-  inicioMin   Int
-  fimMin      Int
-  status      Status   @default(AGENDADO)
-  online      Boolean  @default(false)
-  precoCent   Int
-  sinalCent   Int      @default(0)
-  sinalPago   Boolean  @default(false)
-  custoCent   Int      @default(0)
-  comissaoCent Int     @default(0)
-  observacao  String   @default("")
-  criadoEm    DateTime @default(now())
+  id           String   @id @default(cuid())
+  token        String   @unique
+  dia          String
+  inicioMin    Int
+  fimMin       Int
+  status       Status   @default(AGENDADO)
+  online       Boolean  @default(false)
+  precoCent    Int
+  sinalCent    Int      @default(0)
+  sinalPago    Boolean  @default(false)
+  custoCent    Int      @default(0)
+  comissaoCent Int      @default(0)
+  observacao   String   @default("")
+  criadoEm     DateTime @default(now())
 
   lembreteEm         DateTime?
   lembreteTentativas Int       @default(0)
   // null = não se aplica, "ok" = carimbado, outro texto = motivo da falha
-  fidStatus  String?
+  fidStatus          String?
 
   negocioId       String
   negocio         Negocio        @relation(fields: [negocioId], references: [id], onDelete: Cascade)

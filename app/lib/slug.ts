@@ -1,7 +1,7 @@
 import { customAlphabet } from "nanoid";
 import { db } from "./db";
 
-export const RESERVADOS = ["painel", "entrar", "cadastro", "api", "a", "fotos", "admin", "ajuda", "termos", "privacidade", "precos", "favicon"];
+export const RESERVADOS = ["painel", "entrar", "cadastro", "esqueci-senha", "nova-senha", "api", "a", "fotos", "admin", "ajuda", "termos", "privacidade", "precos", "favicon"];
 const sufixo = customAlphabet("abcdefghjkmnpqrstuvwxyz23456789", 4);
 
 export const gerarSlug = (nome: string) =>

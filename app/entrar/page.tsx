@@ -16,7 +16,8 @@ export default function Entrar() {
         <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
         <button className="botao w-full">Entrar</button>
       </Formulario>
-      <p className="mt-6">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-marca underline">Criar agora</Link></p>
+      <p className="mt-6"><Link href="/esqueci-senha" className="font-semibold text-marca underline">Esqueci minha senha</Link></p>
+      <p className="mt-3">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-marca underline">Criar agora</Link></p>
     </main>
     </>
   );

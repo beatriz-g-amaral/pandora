@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test testes/*.test.ts && tsx testes/concorrencia.ts && tsx testes/avisos.ts",
+    "test": "node --import tsx --test testes/*.test.ts && tsx testes/concorrencia.ts && tsx testes/avisos.ts && tsx testes/senha.ts",
     "db": "prisma db push"
   },
   "dependencies": {
@@ -17,6 +17,7 @@
     "lucide-react": "^0.544.0",
     "nanoid": "^5.1.16",
     "next": "^15.5.29",
+    "nodemailer": "^11.1.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "sharp": "^0.35.6",
@@ -26,6 +27,7 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -9,8 +9,8 @@ const COOKIE = "horinha_sessao";
 const chave = () => new TextEncoder().encode(segredo());
 const TRINTA_DIAS = 60 * 60 * 24 * 30;
 
-export async function criarSessao(negocioId: string) {
-  const token = await new SignJWT({ negocioId })
+export async function criarSessao(negocioId: string, versao: number) {
+  const token = await new SignJWT({ negocioId, versao })
     .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(chave());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: TRINTA_DIAS,
@@ -26,7 +26,8 @@ export const negocioAtual = cache(async () => {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, chave());
-    return await db.negocio.findUnique({ where: { id: String(payload.negocioId) } });
+    const n = await db.negocio.findUnique({ where: { id: String(payload.negocioId) } });
+    return n && n.sessaoVersao === (payload.versao ?? 0) ? n : null;
   } catch {
     return null;
   }
