@@ -10,14 +10,14 @@ export async function POST(req: Request) {
   const veio = Buffer.from(req.headers.get("authorization") ?? "");
   if (!process.env.CRON_SECRET || certo.length !== veio.length || !timingSafeEqual(certo, veio))
     return NextResponse.json({ erro: "Não autorizado" }, { status: 401 });
-  if (!whatsappAutomatico()) return NextResponse.json({ enviados: 0, aviso: "WHATSAPP_URL não configurado" });
 
   let enviados = 0, falhas = 0;
   const negocios = await db.negocio.findMany({ where: { lembreteAtivo: true } });
   for (const n of negocios) {
+    if (!whatsappAutomatico(n)) continue;
     const a = agora(n.fuso);
     const lista = await db.agendamento.findMany({
-      where: { negocioId: n.id, lembreteEm: null, status: { in: ["AGENDADO", "CONFIRMADO"] },
+      where: { negocioId: n.id, lembreteEm: null, lembreteTentativas: { lt: 3 }, status: { in: ["AGENDADO", "CONFIRMADO"] },
         dia: { gte: a.dia, lte: somarDias(a.dia, Math.ceil(n.lembreteHoras / 24) + 1) } },
       include: { cliente: true, servico: true, negocio: true },
     });
@@ -27,8 +27,12 @@ export async function POST(req: Request) {
       // Marca antes de enviar, para duas execuções juntas não mandarem em dobro.
       const { count } = await db.agendamento.updateMany({ where: { id: g.id, lembreteEm: null }, data: { lembreteEm: new Date() } });
       if (!count) continue;
-      if (await enviarWhatsapp(g.cliente.telefone, textoLembrete(g))) enviados++;
-      else { falhas++; await db.agendamento.update({ where: { id: g.id }, data: { lembreteEm: null } }); }
+      const r = await enviarWhatsapp(n, g.cliente.telefone, g.cliente.nome, textoLembrete(g));
+      if (r === "ok") { enviados++; continue; }
+      falhas++;
+      if (r === "incerto") continue; // pode ter chegado: melhor não repetir
+      await db.agendamento.update({ where: { id: g.id }, data: { lembreteEm: null, lembreteTentativas: { increment: r === "envio" ? 1 : 0 } } });
+      if (r === "conta") break; // conexão com problema: tenta tudo de novo na próxima rodada
     }
   }
   return NextResponse.json({ enviados, falhas });

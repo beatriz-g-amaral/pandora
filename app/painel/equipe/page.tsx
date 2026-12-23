@@ -4,7 +4,7 @@ import { BotaoAcao, Formulario } from "@/app/componentes/formulario";
 import { Abrir, Campo } from "@/app/componentes/ui";
 import { agora, diaCurto, SEMANA } from "@/app/lib/datas";
 import { db } from "@/app/lib/db";
-import { hora } from "@/app/lib/formato";
+import { hora, telefone } from "@/app/lib/formato";
 import { exigirNegocio } from "@/app/lib/sessao";
 
 type P = Profissional & { horarios: Horario[]; bloqueios: Bloqueio[] };
@@ -15,6 +15,7 @@ function Form({ p }: { p?: P }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Nome" name="nome" defaultValue={p?.nome} required />
         <Campo rotulo="Comissão (%)" name="comissaoPct" type="number" min={0} max={100} defaultValue={p?.comissaoPct ?? 0} required />
+        <Campo rotulo="WhatsApp para avisos" name="telefone" type="tel" defaultValue={telefone(p?.telefone ?? "")} dica="Recebe os horários novos e cancelados. Vazio usa o WhatsApp do negócio." />
       </div>
       <fieldset><legend className="rotulo">Expediente</legend>
         <div className="divide-y divide-linha">

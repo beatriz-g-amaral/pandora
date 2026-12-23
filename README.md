@@ -28,14 +28,21 @@ não é guardada; o token fica cifrado e vale 30 dias (prazo do Fidelicard), dep
 `/api/mobile/cartoes`, `/api/mobile/membros` (Trazer clientes), `/api/membros/busca`, `/api/membros/:id/carimbo` e
 `/api/publico/:slug/cadastro`: se elas mudarem lá, ajuste `app/lib/fidelicard.ts`.
 
-## Lembretes no WhatsApp
+## WhatsApp (Zap3stor)
 
-O site faz `POST {"to":"55DDDNÚMERO","text":"..."}` em `WHATSAPP_URL`, com
-`Authorization: Bearer $WHATSAPP_TOKEN`. Para outro formato, mude
-`app/lib/whatsapp.ts`. O cron do servidor chama a cada 10 minutos:
+Defina `ZAP3STOR_URL` (e `ZAP3STOR_HOSTS` para empresas em outro servidor). Cada negócio
+conecta a própria conta em Ajustes, e as mensagens saem do número dele: horário marcado e lembrete para a
+cliente, horário novo e cancelado para a profissional. A API de lá pede usuário e senha em toda chamada,
+por isso a senha fica no banco, cifrada com `AUTH_SECRET`. Rotas usadas: `login`, `departments`,
+`newwhatsappchat` e `addmsgadmin`, em `app/lib/zap3stor.ts`.
+
+Sem Zap3stor conectado, o site usa `WHATSAPP_URL`, se houver: `POST {"to":"55DDDNÚMERO","text":"..."}`
+com `Authorization: Bearer $WHATSAPP_TOKEN`.
+
+Os lembretes dependem do cron do servidor, a cada 10 minutos:
 
 ```bash
-curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3010/api/cron/lembretes
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3310/api/cron/lembretes
 ```
 
 ## Produção
@@ -50,7 +57,7 @@ público repassa os acessos para essa porta. A Vercel é opcional: com o "Root D
   `pm2 start node_modules/next/dist/bin/next --name pandora -- start -p 3310`.
 - Atualizar: `git pull --ff-only && npm ci && npm run db && npm run build && pm2 restart pandora`.
 - Cópia diária no cron: `node --env-file=.env deploy/backup.mjs`. Leve as cópias também para outra máquina.
-- Lembretes: chamar a rota do cron a cada 10 minutos, quando houver `WHATSAPP_URL`.
+- Lembretes: chamar a rota do cron a cada 10 minutos.
 - O proxy precisa definir `X-Real-IP` (usado no limite de tentativas).
 - `APP_BASE_URL` libera os formulários: ao mudar, gere o build de novo e reinicie.
-- Trocar `AUTH_SECRET` encerra as sessões e desconecta o Fidelicard.
+- Trocar `AUTH_SECRET` encerra as sessões e desconecta o Fidelicard e o Zap3stor.

@@ -40,6 +40,15 @@ model Negocio {
   fidSlug     String?
   fidNome     String?
 
+  zapEmpresa   String?
+  zapToken     String? // cifrado, ver app/lib/zap3stor.ts
+  zapUsuario   String?
+  zapUsuarioId Int?
+  zapDepId     Int?
+  zapFalha     String? // motivo do último envio que falhou
+  avisoCliente Boolean @default(true) // "horário marcado" para a cliente
+  avisoEquipe  Boolean @default(true) // horário novo ou cancelado pelo link, para a profissional
+
   profissionais Profissional[]
   servicos      Servico[]
   clientes      Cliente[]
@@ -53,6 +62,7 @@ model Negocio {
 model Profissional {
   id          String  @id @default(cuid())
   nome        String
+  telefone    String  @default("") // recebe os avisos; vazio usa o do negócio
   comissaoPct Int     @default(0)
   ativo       Boolean @default(true)
   // incrementado no início de cada marcação: serializa duas marcações simultâneas
@@ -160,7 +170,8 @@ model Agendamento {
   observacao  String   @default("")
   criadoEm    DateTime @default(now())
 
-  lembreteEm DateTime?
+  lembreteEm         DateTime?
+  lembreteTentativas Int       @default(0)
   // null = não se aplica, "ok" = carimbado, outro texto = motivo da falha
   fidStatus  String?
 

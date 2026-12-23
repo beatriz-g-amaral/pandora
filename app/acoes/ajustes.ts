@@ -8,6 +8,8 @@ import { entrarNoFidelicard, ErroFidelicard, listarCartoes, trazerClientes } fro
 import { apagarFoto, salvarFoto } from "@/app/lib/fotos";
 import { passouDoLimite } from "@/app/lib/limite";
 import { exigirNegocio } from "@/app/lib/sessao";
+import { enviarWhatsapp } from "@/app/lib/whatsapp";
+import { entrarNoZap3stor, ErroZap3stor, listarDepartamentos, normalizarEmpresa } from "@/app/lib/zap3stor";
 import { gerarSlug, RESERVADOS } from "@/app/lib/slug";
 import { CORES, FUSOS } from "@/app/lib/opcoes";
 
@@ -106,4 +108,56 @@ export async function desconectarFidelicard(): Promise<Estado> {
   await db.negocio.update({ where: { id: n.id }, data: { fidToken: null, fidCartaoId: null, fidSlug: null, fidNome: null } });
   await db.cliente.updateMany({ where: { negocioId: n.id }, data: { fidMembroId: null } });
   return pronto("Fidelicard desconectado.");
+}
+
+export async function conectarZap3stor(_: Estado, f: FormData): Promise<Estado> {
+  const n = await exigirNegocio();
+  if (await passouDoLimite("zap3stor", 10)) return { erro: "Muitas tentativas. Espere alguns minutos." };
+  const zapEmpresa = normalizarEmpresa(String(f.get("empresa") ?? ""));
+  const usuario = String(f.get("usuario") ?? "").trim(), senha = String(f.get("senha") ?? "");
+  if (!zapEmpresa) return { erro: "Confira o nome da empresa: só letras, números e traços." };
+  if (!usuario || !senha || usuario.includes(":")) return { erro: "Informe o usuário e a senha do Zap3stor." };
+  try {
+    const conta = await entrarNoZap3stor(zapEmpresa, usuario, senha);
+    const deps = await listarDepartamentos(zapEmpresa, conta.zapToken);
+    const mesma = zapEmpresa === n.zapEmpresa && deps.some((d) => d.id === n.zapDepId);
+    const zapDepId = mesma ? n.zapDepId : deps.length === 1 ? deps[0].id : null;
+    await db.negocio.update({ where: { id: n.id }, data: { zapEmpresa, ...conta, zapDepId, zapFalha: null } });
+    return pronto(deps.length > 1 && !zapDepId ? "Conectado. Agora escolha o departamento." : "Conectado.");
+  } catch (e) {
+    if (e instanceof ErroZap3stor) return { erro: e.message };
+    throw e;
+  }
+}
+export async function salvarAvisos(_: Estado, f: FormData): Promise<Estado> {
+  const n = await exigirNegocio();
+  if (!n.zapEmpresa || !n.zapToken) return { erro: "Conecte o Zap3stor primeiro." };
+  let zapDepId = n.zapDepId;
+  if (f.has("departamento")) {
+    const id = Number(f.get("departamento"));
+    try {
+      if (id && !(await listarDepartamentos(n.zapEmpresa, n.zapToken)).some((d) => d.id === id)) return { erro: "Departamento não encontrado." };
+    } catch (e) {
+      if (e instanceof ErroZap3stor) return { erro: e.message };
+      throw e;
+    }
+    zapDepId = id || null;
+  }
+  await db.negocio.update({ where: { id: n.id }, data: { zapDepId, avisoCliente: f.get("avisoCliente") === "on", avisoEquipe: f.get("avisoEquipe") === "on" } });
+  return pronto("Avisos salvos.");
+}
+export async function testarZap3stor(): Promise<Estado> {
+  const n = await exigirNegocio();
+  if (!n.zapToken) return { erro: "Conecte o Zap3stor primeiro." };
+  if (!n.telefone) return { erro: "Preencha o seu WhatsApp em Sua página primeiro." };
+  if (await passouDoLimite("zap3stor-teste", 5, n.id)) return { erro: "Muitas tentativas. Espere alguns minutos." };
+  const r = await enviarWhatsapp(n, n.telefone, n.nome, "Teste do Pandora: os avisos pelo Zap3stor estão funcionando.");
+  const { zapFalha } = await db.negocio.findUniqueOrThrow({ where: { id: n.id }, select: { zapFalha: true } });
+  revalidatePath("/painel/ajustes");
+  return r === "ok" ? { ok: "O Zap3stor aceitou a mensagem. Confira se chegou no seu WhatsApp." } : { erro: zapFalha ?? "Não deu para enviar." };
+}
+export async function desconectarZap3stor(): Promise<Estado> {
+  const n = await exigirNegocio();
+  await db.negocio.update({ where: { id: n.id }, data: { zapEmpresa: null, zapToken: null, zapUsuario: null, zapUsuarioId: null, zapDepId: null, zapFalha: null } });
+  return pronto("Zap3stor desconectado.");
 }

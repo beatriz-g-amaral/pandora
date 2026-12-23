@@ -1,8 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { ErroDeAgenda, marcar } from "@/app/lib/agenda";
+import { avisarMarcado } from "@/app/lib/avisos";
 import { agora } from "@/app/lib/datas";
 import { db } from "@/app/lib/db";
 import { campo, ler, type Estado } from "@/app/lib/estado";
@@ -24,6 +26,7 @@ export async function agendarManual(_: Estado, f: FormData): Promise<Estado> {
     if (e instanceof ErroDeAgenda) return { erro: e.message };
     throw e;
   }
+  after(() => avisarMarcado(id));
   redirect(`/painel/agenda/${id}`);
 }
 

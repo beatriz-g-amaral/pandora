@@ -46,7 +46,7 @@ export default async function Atendimento({ params }: { params: Promise<{ id: st
               <BotaoAcao acao={mudarStatus} dados={{ id: a.id, status: "CANCELADO" }} confirmar="Cancelar esse atendimento?" className="botao-claro text-erro!">Cancelar</BotaoAcao>
             </div>
           )}
-          {a.lembreteEm && <p className="text-sm text-suave">Lembrete automático enviado.</p>}
+          {a.lembreteEm && <p className="text-sm text-suave">A cliente já foi avisada no WhatsApp.</p>}
         </section>
         <div className="space-y-4">
           {aberto && !a.sinalPago && (

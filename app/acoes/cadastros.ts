@@ -75,7 +75,7 @@ export async function salvarServico(_: Estado, f: FormData): Promise<Estado> {
 
 export async function salvarProfissional(_: Estado, f: FormData): Promise<Estado> {
   const n = await exigirNegocio();
-  const { dados, erro } = ler(z.object({ id: idOpcional, nome: campo.nome(), comissaoPct: campo.inteiro(0, 100, "Comissão") }), f);
+  const { dados, erro } = ler(z.object({ id: idOpcional, nome: campo.nome(), telefone: z.union([z.literal(""), campo.telefone]), comissaoPct: campo.inteiro(0, 100, "Comissão") }), f);
   if (!dados) return { erro };
   const horarios = [];
   for (let d = 0; d < 7; d++) {

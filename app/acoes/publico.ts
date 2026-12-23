@@ -1,8 +1,10 @@
 "use server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ErroDeAgenda, livresParaCliente, marcar } from "@/app/lib/agenda";
+import { avisarCancelado, avisarMarcado } from "@/app/lib/avisos";
 import { agora, minutosEntre } from "@/app/lib/datas";
 import { db } from "@/app/lib/db";
 import { campo, ler, type Estado } from "@/app/lib/estado";
@@ -30,7 +32,9 @@ export async function agendarOnline(_: Estado, f: FormData): Promise<Estado> {
   if (!negocio) return { erro: "Página não encontrada." };
   let token: string;
   try {
-    token = (await marcar({ ...resto, negocio, online: true })).token;
+    const a = await marcar({ ...resto, negocio, online: true });
+    token = a.token;
+    after(() => avisarMarcado(a.id));
   } catch (e) {
     if (e instanceof ErroDeAgenda) return { erro: e.message };
     throw e;
@@ -49,6 +53,7 @@ export async function responderHorario(_: Estado, f: FormData): Promise<Estado> 
     where: { id: a.id, status: { in: ["AGENDADO", "CONFIRMADO"] } }, data: { status: dados.resposta },
   });
   if (!count) return { erro: "Esse horário não pode mais ser alterado." };
+  if (dados.resposta === "CANCELADO") after(() => avisarCancelado(a.id));
   revalidatePath(`/a/${a.token}`);
   return { ok: dados.resposta === "CONFIRMADO" ? "Presença confirmada." : "Horário cancelado." };
 }
