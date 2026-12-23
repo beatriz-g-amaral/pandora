@@ -8,6 +8,8 @@ import { cifrar, decifrar } from "./segredo";
 // Authorization e /api/membros/* lê o cookie. Dura 30 dias; depois, reconectar.
 
 const base = () => (process.env.FIDELICARD_URL ?? "").replace(/\/$/, "");
+// No mesmo servidor, o endereço público pode não ser alcançável por dentro da rede.
+const interno = () => (process.env.FIDELICARD_INTERNO || base()).replace(/\/$/, "");
 export const fidelicardDisponivel = () => Boolean(base());
 
 export class ErroFidelicard extends Error {}
@@ -16,7 +18,7 @@ async function chamar<T>(caminho: string, op: { token?: string; corpo?: unknown;
   if (!base()) throw new ErroFidelicard("Fidelicard não configurado no servidor.");
   let r: Response;
   try {
-    r = await fetch(base() + caminho, {
+    r = await fetch(interno() + caminho, {
       method: op.corpo || op.post ? "POST" : "GET",
       cache: "no-store",
       signal: AbortSignal.timeout(8000),

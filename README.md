@@ -40,23 +40,17 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3010/api/c
 
 ## Produção
 
-O Pandora roda inteiro no servidor (Node, banco SQLite e fotos). O site público fica na
-Vercel, que só repassa os acessos para `https://pandora.zap3stor.com.br`: na Vercel, o
-"Root Directory" do projeto é `vercel/`. Se o endereço mudar, ajuste `vercel/vercel.json`
-e `deploy/apache.conf`.
+Roda inteiro no servidor (telas, banco SQLite e fotos), pelo PM2, na porta 3310. O endereço
+público repassa os acessos para essa porta. A Vercel é opcional: com o "Root Directory" em
+`vercel/`, ela só repassa para o endereço em `vercel/vercel.json`.
 
-No servidor:
-
-1. Código em `/opt/pandora/app`, dados em `/opt/pandora/dados` (fora do código, para um
-   deploy nunca apagar o banco nem as fotos). No `.env`:
-   `DATABASE_URL="file:/opt/pandora/dados/pandora.db"`, `FOTOS_DIR="/opt/pandora/dados/fotos"`,
-   `AUTH_SECRET` e `CRON_SECRET` novos, e `APP_BASE_URL` com o endereço público (o da Vercel).
-2. `npm ci && npm run db && npm run build`
-3. `deploy/pandora.service` (systemd) e `deploy/apache.conf`, depois o HTTPS com certbot.
-4. Cron: `deploy/backup.sh` uma vez por dia e a rota de lembretes a cada 10 minutos.
-   Copie os backups também para outra máquina.
-
-- `APP_BASE_URL` libera os formulários: se ele não for o endereço público, nada salva.
-  Depois de mudar, gere o build de novo e reinicie.
-- Se copiar por rsync, exclua `.env`, `data/`, `*.db` e também `*.db-wal`, `*.db-shm` e `*.db-journal`.
+- Código em `~/pandora`; banco, fotos e cópias em `~/pandora-dados`, fora do código.
+- Primeira vez: `.env` com caminhos completos em `DATABASE_URL` e `FOTOS_DIR`, segredos novos e
+  `APP_BASE_URL` com o endereço que as pessoas abrem. Depois `npm ci`, `npm run db`, `npm run build` e
+  `pm2 start node_modules/next/dist/bin/next --name pandora -- start -p 3310`.
+- Atualizar: `git pull --ff-only && npm ci && npm run db && npm run build && pm2 restart pandora`.
+- Cópia diária no cron: `node --env-file=.env deploy/backup.mjs`. Leve as cópias também para outra máquina.
+- Lembretes: chamar a rota do cron a cada 10 minutos, quando houver `WHATSAPP_URL`.
+- O proxy precisa definir `X-Real-IP` (usado no limite de tentativas).
+- `APP_BASE_URL` libera os formulários: ao mudar, gere o build de novo e reinicie.
 - Trocar `AUTH_SECRET` encerra as sessões e desconecta o Fidelicard.
